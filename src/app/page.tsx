@@ -438,7 +438,7 @@ const fetchRooms = async () => {
                         <div>
                           <span className="text-xs text-gray-400">À partir de</span>
                           <p className="text-sm font-medium text-gray-900">
-                            {detail?.price ? `${detail.price}€` : 'Sur devis'}
+                            {detail?.price ? `${detail.price}$` : 'Sur devis'}
                           </p>
                         </div>
                         <button

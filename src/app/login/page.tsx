@@ -194,7 +194,7 @@ export default function LoginPage() {
           if (result.requiresPasswordChange) {
             router.push('/change-password')
           } else if (result.user?.role === 'client') {
-            router.push('/client/dashboard')
+            router.push('/client')
           } else {
             router.push('/dashboard')
           }

@@ -514,7 +514,7 @@ export default function RoomsManagementPage() {
 
       if (error) throw error
 
-      showToast(`✅ ${selectedClient.username} installé chambre ${selectedRoom.room_number} (${numberOfNights} nuit${numberOfNights > 1 ? 's' : ''} - ${totalPrice}€)`, 'success')
+      showToast(`✅ ${selectedClient.username} installé chambre ${selectedRoom.room_number} (${numberOfNights} nuit${numberOfNights > 1 ? 's' : ''} - ${totalPrice}$)`, 'success')
       resetCheckIn()
       fetchRooms()
     } catch (error: any) {
@@ -608,7 +608,7 @@ export default function RoomsManagementPage() {
 
       if (roomError) throw roomError
 
-      showToast(`✅ ${formData.username} ajouté chambre ${selectedRoom.room_number} (${numberOfNights} nuit${numberOfNights > 1 ? 's' : ''} - ${totalPrice}€)`, 'success')
+      showToast(`✅ ${formData.username} ajouté chambre ${selectedRoom.room_number} (${numberOfNights} nuit${numberOfNights > 1 ? 's' : ''} - ${totalPrice}$)`, 'success')
       resetCheckIn()
       fetchRooms()
     } catch (error: any) {
@@ -824,7 +824,7 @@ export default function RoomsManagementPage() {
                     Chambre {room.room_number}
                   </h3>
                   {detail?.price ? (
-                    <span className="text-lg font-bold text-blue-600">{detail.price}€<span className="text-xs font-normal text-gray-400">/nuit</span></span>
+                    <span className="text-lg font-bold text-blue-600">{detail.price}$<span className="text-xs font-normal text-gray-400">/nuit</span></span>
                   ) : (
                     <span className="text-sm text-gray-400">—</span>
                   )}
@@ -889,7 +889,7 @@ export default function RoomsManagementPage() {
                           {room.booking.amount > 0 && (
                             <p className="flex items-center gap-1 text-blue-600 font-medium">
                               <DollarSign className="h-3 w-3" />
-                              {room.booking.amount}€
+                              {room.booking.amount}$
                             </p>
                           )}
                         </div>
@@ -1016,15 +1016,15 @@ export default function RoomsManagementPage() {
                 <div className="mt-4 pt-3 border-t border-blue-200">
                   <div className="flex justify-between items-center mb-2">
                     <span className="text-sm text-blue-700">
-                      {numberOfNights} nuit{numberOfNights > 1 ? 's' : ''} × {selectedRoom.details[0].price}€
+                      {numberOfNights} nuit{numberOfNights > 1 ? 's' : ''} × {selectedRoom.details[0].price}$
                     </span>
                     <span className="text-sm text-blue-700">
-                      = {totalPrice}€
+                      = {totalPrice}$
                     </span>
                   </div>
                   <div className="flex justify-between items-center pt-2 border-t border-blue-200">
                     <span className="font-semibold text-blue-900">Total à payer</span>
-                    <span className="text-xl font-bold text-blue-600">{totalPrice}€</span>
+                    <span className="text-xl font-bold text-blue-600">{totalPrice}$</span>
                   </div>
                 </div>
               )}
@@ -1068,7 +1068,7 @@ export default function RoomsManagementPage() {
                     className="flex-1 py-2.5 text-white rounded-lg font-medium flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 disabled:opacity-50"
                   >
                     {isProcessing ? 'Traitement...' : (
-                      <><Check className="h-4 w-4" /> Check-in ({totalPrice}€)</>
+                      <><Check className="h-4 w-4" /> Check-in ({totalPrice}$)</>
                     )}
                   </button>
                   <button
@@ -1164,7 +1164,7 @@ export default function RoomsManagementPage() {
                         className="flex-1 py-2.5 text-white rounded-lg font-medium flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 disabled:opacity-50"
                       >
                         {isProcessing ? 'Traitement...' : (
-                          <><Check className="h-4 w-4" /> Check-in ({totalPrice}€)</>
+                          <><Check className="h-4 w-4" /> Check-in ({totalPrice}$)</>
                         )}
                       </button>
                       <button
@@ -1253,12 +1253,12 @@ export default function RoomsManagementPage() {
                       <div className="bg-green-50 p-3 rounded-lg text-sm">
                         <p className="font-medium text-green-800">Résumé du séjour</p>
                         <p className="text-green-700 mt-1">
-                          {numberOfNights} nuit{numberOfNights > 1 ? 's' : ''} × {selectedRoom.details?.[0]?.price || 0}€ = <strong>{totalPrice}€</strong>
+                          {numberOfNights} nuit{numberOfNights > 1 ? 's' : ''} × {selectedRoom.details?.[0]?.price || 0}$ = <strong>{totalPrice}$</strong>
                         </p>
                       </div>
                       <button type="submit" disabled={isProcessing}
                         className="w-full py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium flex items-center justify-center gap-2 disabled:opacity-50">
-                        {isProcessing ? 'Création...' : <><UserPlus className="h-5 w-5" /> Créer le compte et Check-in ({totalPrice}€)</>}
+                        {isProcessing ? 'Création...' : <><UserPlus className="h-5 w-5" /> Créer le compte et Check-in ({totalPrice}$)</>}
                       </button>
                     </form>
                   </div>
@@ -1304,7 +1304,7 @@ export default function RoomsManagementPage() {
                         </p>
                         {selectedRoom.booking.amount > 0 && (
                           <p className="text-xs font-medium text-orange-700 mt-0.5">
-                            Payé : {selectedRoom.booking.amount}€
+                            Payé : {selectedRoom.booking.amount}$
                           </p>
                         )}
                       </div>
@@ -1370,7 +1370,7 @@ export default function RoomsManagementPage() {
                   </div>
                   <div>
                     <label className="text-xs text-gray-500 uppercase">Prix / nuit</label>
-                    <p className="text-xl font-bold text-blue-600">{detailForm.price || 0}€</p>
+                    <p className="text-xl font-bold text-blue-600">{detailForm.price || 0}$</p>
                   </div>
                   <div className="flex gap-4">
                     <div>
@@ -1457,7 +1457,7 @@ export default function RoomsManagementPage() {
                 {selectedRoom.booking && (
                   <div className="mt-2 text-sm text-gray-600">
                     <p>Séjour : {formatDateOnly(selectedRoom.booking.checkin_date)} → {formatDateOnly(selectedRoom.booking.checkout_date)}</p>
-                    <p>Montant payé : <span className="font-medium text-blue-600">{selectedRoom.booking.amount}€</span></p>
+                    <p>Montant payé : <span className="font-medium text-blue-600">{selectedRoom.booking.amount}$</span></p>
                   </div>
                 )}
               </div>
@@ -1490,7 +1490,7 @@ export default function RoomsManagementPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Prix (€/nuit)</label>
+                  <label className="block text-sm font-medium mb-1">Prix ($/nuit)</label>
                   <input type="number" value={detailForm.price}
                     onChange={(e) => setDetailForm({...detailForm, price: parseFloat(e.target.value) || 0})}
                     className="w-full px-3 py-2 text-sm border rounded-lg" min="0" />

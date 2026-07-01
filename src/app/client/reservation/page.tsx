@@ -1,4 +1,4 @@
-// app/dashboard/client/reservation/page.tsx
+// app/client//reservation/page.tsx
 'use client'
 
 import { useState, useEffect } from 'react'
@@ -402,7 +402,7 @@ export default function ReservationPage() {
           <span className="text-4xl mb-4 block">🏨</span>
           <p className="text-gray-500 text-sm mb-4">{error}</p>
           <button
-            onClick={() => router.push('/dashboard/client/rooms')}
+            onClick={() => router.push('/client/chambre')}
             className="inline-flex items-center gap-2 text-sm text-gray-900 hover:text-gray-600"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -451,7 +451,7 @@ export default function ReservationPage() {
                   </p>
                   <p>
                     <span className="text-amber-600">Montant :</span>{' '}
-                    <span className="font-medium">{existingBooking.amount}€</span>
+                    <span className="font-medium">{existingBooking.amount}$</span>
                   </p>
                   <p>
                     <span className="text-amber-600">Date :</span>{' '}
@@ -476,14 +476,14 @@ export default function ReservationPage() {
 
           <div className="flex gap-3">
             <button
-              onClick={() => router.push('/dashboard/client/rooms')}
+              onClick={() => router.push('/client/chambre')}
               className="flex-1 py-3 text-sm font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50"
               type="button"
             >
               Voir les chambres
             </button>
             <button
-              onClick={() => router.push('/dashboard/client/bookings')}
+              onClick={() => router.push('/client//bookings')}
               className="flex-1 py-3 text-sm font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800"
               type="button"
             >
@@ -637,10 +637,10 @@ export default function ReservationPage() {
               <div className="border border-gray-100 rounded-lg p-4">
                 <div className="flex justify-between mb-2">
                   <span className="text-sm text-gray-500">
-                    {numberOfNights} nuit{numberOfNights > 1 ? 's' : ''} × {room.details?.[0]?.price || 0}€
+                    {numberOfNights} nuit{numberOfNights > 1 ? 's' : ''} × {room.details?.[0]?.price || 0}$
                   </span>
                   <span className="text-sm text-gray-900">
-                    {numberOfNights * (room.details?.[0]?.price || 0)}€
+                    {numberOfNights * (room.details?.[0]?.price || 0)}$
                   </span>
                 </div>
                 <div className="flex justify-between mb-2">
@@ -649,7 +649,7 @@ export default function ReservationPage() {
                 </div>
                 <div className="border-t pt-3 mt-2 flex justify-between">
                   <span className="text-sm font-medium text-gray-900">Total</span>
-                  <span className="text-lg font-semibold text-gray-900">{totalPrice}€</span>
+                  <span className="text-lg font-semibold text-gray-900">{totalPrice}$</span>
                 </div>
                 {numberOfNights > 1 && (
                   <p className="text-xs text-gray-400 mt-2">
@@ -661,7 +661,7 @@ export default function ReservationPage() {
 
             <div className="flex gap-3">
               <button
-                onClick={() => router.push('/dashboard/client/rooms')}
+                onClick={() => router.push('/client/chambre')}
                 className="flex-1 py-3 text-sm font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
                 type="button"
               >
@@ -936,7 +936,7 @@ export default function ReservationPage() {
                   </div>
                   <div className="border-t border-blue-200 pt-2 flex justify-between">
                     <span className="font-medium text-blue-900">Total</span>
-                    <span className="font-bold text-blue-600 text-lg">{totalPrice}€</span>
+                    <span className="font-bold text-blue-600 text-lg">{totalPrice}$</span>
                   </div>
                 </div>
               </div>
@@ -1018,7 +1018,7 @@ export default function ReservationPage() {
                 </div>
                 <div className="border-t pt-2 flex justify-between">
                   <span className="text-sm font-medium">Total</span>
-                  <span className="text-lg font-semibold">{totalPrice}€</span>
+                  <span className="text-lg font-semibold">{totalPrice}$</span>
                 </div>
               </div>
             </div>
@@ -1040,7 +1040,7 @@ export default function ReservationPage() {
                 {isProcessing ? (
                   <><Loader2 className="h-4 w-4 animate-spin" /> Traitement...</>
                 ) : (
-                  <><Check className="h-4 w-4" /> Payer {totalPrice}€</>
+                  <><Check className="h-4 w-4" /> Payer {totalPrice}$</>
                 )}
               </button>
             </div>
@@ -1089,7 +1089,7 @@ export default function ReservationPage() {
               </div>
               <div className="flex justify-between">
                 <span className="text-xs text-gray-500">Montant</span>
-                <span className="text-sm font-semibold">{totalPrice}€</span>
+                <span className="text-sm font-semibold">{totalPrice}$</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-xs text-gray-500">Statut</span>
@@ -1099,14 +1099,14 @@ export default function ReservationPage() {
 
             <div className="flex gap-3">
               <button
-                onClick={() => router.push('/dashboard/client/bookings')}
+                onClick={() => router.push('/client//bookings')}
                 className="flex-1 py-3 text-sm font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50"
                 type="button"
               >
                 Voir mes réservations
               </button>
               <button
-                onClick={() => router.push('/dashboard/client/rooms')}
+                onClick={() => router.push('/client/chambre')}
                 className="flex-1 py-3 text-sm font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800"
                 type="button"
               >

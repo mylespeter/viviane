@@ -1,4 +1,4 @@
-// app/dashboard/client/rooms/page.tsx
+// app/client/chambre/page.tsx
 'use client'
 
 import { useState, useEffect } from 'react'
@@ -183,11 +183,11 @@ export default function ClientRoomsPage() {
     if (!user) {
       showToast('Veuillez vous connecter pour réserver', 'warning')
       // Rediriger vers la page de réservation avec les paramètres
-      router.push(`/dashboard/client/reservation?room=${room.id}&number=${room.room_number}`)
+      router.push(`/client/reservation?room=${room.id}&number=${room.room_number}`)
       return
     }
     
-    router.push(`/dashboard/client/reservation?room=${room.id}&number=${room.room_number}`)
+    router.push(`/client/reservation?room=${room.id}&number=${room.room_number}`)
   }
 
   const resetFilters = () => {
@@ -322,7 +322,7 @@ export default function ClientRoomsPage() {
                 {/* Prix max */}
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-2">
-                    Prix maximum : {priceRange[1]}€
+                    Prix maximum : {priceRange[1]}$
                   </label>
                   <input
                     type="range"
@@ -333,8 +333,8 @@ export default function ClientRoomsPage() {
                     className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
                   />
                   <div className="flex justify-between text-xs text-gray-400 mt-1">
-                    <span>0€</span>
-                    <span>{maxPrice}€</span>
+                    <span>0$</span>
+                    <span>{maxPrice}$</span>
                   </div>
                 </div>
               </div>
@@ -408,7 +408,7 @@ export default function ClientRoomsPage() {
                       </h3>
                       <div className="text-right">
                         <span className="text-2xl font-bold text-blue-600">
-                          {detail?.price || 0}€
+                          {detail?.price || 0}$
                         </span>
                         <span className="text-xs text-gray-400 block">/nuit</span>
                       </div>
@@ -525,7 +525,7 @@ export default function ClientRoomsPage() {
                 </div>
                 <div className="text-right">
                   <span className="text-3xl font-bold text-blue-600">
-                    {selectedRoom.details?.[0]?.price || 0}€
+                    {selectedRoom.details?.[0]?.price || 0}$
                   </span>
                   <span className="text-sm text-gray-400 block">/nuit</span>
                 </div>

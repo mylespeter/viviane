@@ -1,4 +1,4 @@
-// app/dashboard/client/bookings/page.tsx
+// app/client//bookings/page.tsx
 'use client'
 
 import { useState, useEffect } from 'react'
@@ -199,7 +199,7 @@ export default function BookingHistoryPage() {
               )}
               {totalSpent > 0 && (
                 <div>
-                  <p className="text-4xl font-light text-gray-900">{totalSpent}€</p>
+                  <p className="text-4xl font-light text-gray-900">{totalSpent}$</p>
                   <p className="text-xs text-gray-400">Dépensé</p>
                 </div>
               )}
@@ -270,7 +270,7 @@ export default function BookingHistoryPage() {
                       </div>
 
                       <div className="text-right flex-shrink-0">
-                        <p className="text-sm font-medium text-gray-900">{booking.amount}€</p>
+                        <p className="text-sm font-medium text-gray-900">{booking.amount}$</p>
                         <p className="text-xs text-gray-400 mt-1">{getPaymentMethodLabel(booking.payment_method)}</p>
                         <p className="text-xs text-gray-300 mt-1 font-mono">#{String(booking.id).padStart(6, '0')}</p>
                       </div>

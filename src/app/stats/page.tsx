@@ -137,7 +137,7 @@ export default function StatsPage() {
           {payload.map((entry: any, index: number) => (
             <p key={index} className="text-sm" style={{ color: entry.color || entry.fill }}>
               {entry.name}: <span className="font-medium">{entry.value}</span>
-              {(entry.name === 'revenu' || entry.name === 'depense') ? '€' : ''}
+              {(entry.name === 'revenu' || entry.name === 'depense') ? '$' : ''}
             </p>
           ))}
         </div>
@@ -209,7 +209,7 @@ export default function StatsPage() {
               <ArrowUpRight className="h-3 w-3" /> 12.3%
             </span>
           </div>
-          <p className="text-2xl font-bold text-gray-900">{stats.totalRevenue.toLocaleString()}€</p>
+          <p className="text-2xl font-bold text-gray-900">{stats.totalRevenue.toLocaleString()}$</p>
           <p className="text-sm text-gray-500">Revenu estimé</p>
         </div>
 
@@ -360,7 +360,7 @@ export default function StatsPage() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-semibold text-gray-900">{client.depense}€</p>
+                  <p className="text-sm font-semibold text-gray-900">{client.depense}$</p>
                   <div className="w-20 bg-gray-200 rounded-full h-1.5 mt-1">
                     <div 
                       className="bg-blue-500 h-1.5 rounded-full" 

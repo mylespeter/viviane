@@ -1,4 +1,4 @@
-// app/dashboard/client/bookings/page.tsx
+// app/client//bookings/page.tsx
 'use client'
 
 import { useState, useEffect } from 'react'
@@ -452,7 +452,7 @@ export default function ClientBookingsPage() {
                           
                           <div className="text-right">
                             <p className="text-2xl font-bold text-blue-600">
-                              {booking.amount}€
+                              {booking.amount}$
                             </p>
                             <p className="text-xs text-gray-400">
                               {nights > 0 ? `${nights} nuit${nights > 1 ? 's' : ''}` : 'N/A'}
@@ -640,7 +640,7 @@ export default function ClientBookingsPage() {
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-emerald-700">Prix par nuit</span>
                       <span className="font-semibold text-emerald-900">
-                        {selectedBooking.rooms?.details?.[0]?.price || 0}€
+                        {selectedBooking.rooms?.details?.[0]?.price || 0}$
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
@@ -652,7 +652,7 @@ export default function ClientBookingsPage() {
                     <div className="border-t border-emerald-200 pt-3 flex justify-between items-center">
                       <span className="font-semibold text-emerald-900">Total payé</span>
                       <span className="text-xl font-bold text-emerald-600">
-                        {selectedBooking.amount}€
+                        {selectedBooking.amount}$
                       </span>
                     </div>
                   </div>

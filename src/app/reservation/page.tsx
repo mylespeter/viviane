@@ -1,6 +1,6 @@
 
 
-// // // app/dashboard/client/rooms/page.tsx
+// // // app/client/chambre/page.tsx
 // // 'use client'
 
 // // import { useState, useEffect } from 'react'
@@ -619,7 +619,7 @@
 // //                         <div className="flex items-center justify-between mb-2">
 // //                           <h3 className="text-lg font-semibold">Chambre {room.room_number}</h3>
 // //                           <span className="text-xl font-bold text-blue-600">
-// //                             {detail?.price ? `${detail.price}€` : '—'}
+// //                             {detail?.price ? `${detail.price}$` : '—'}
 // //                           </span>
 // //                         </div>
                         
@@ -734,7 +734,7 @@
 // //                       </div>
 // //                       <div className="flex items-center gap-4">
 // //                         <div className="text-right">
-// //                           <p className="text-2xl font-bold text-blue-600">{booking.amount}€</p>
+// //                           <p className="text-2xl font-bold text-blue-600">{booking.amount}$</p>
 // //                           <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${getPaymentStatusBadge(booking.payment_status)}`}>
 // //                             {getPaymentStatusLabel(booking.payment_status)}
 // //                           </span>
@@ -990,7 +990,7 @@
 // //                   <p className="text-gray-500">{getTypeLabel(selectedRoom.details?.[0]?.type || 'standard')}</p>
 // //                 </div>
 // //                 <div className="text-right">
-// //                   <p className="text-3xl font-bold text-blue-600">{selectedRoom.details?.[0]?.price || 0}€</p>
+// //                   <p className="text-3xl font-bold text-blue-600">{selectedRoom.details?.[0]?.price || 0}$</p>
 // //                   <p className="text-sm text-gray-500">par nuit</p>
 // //                 </div>
 // //               </div>
@@ -1051,7 +1051,7 @@
 // //                     {user ? (
 // //                       <>
 // //                         <CreditCard className="h-5 w-5" />
-// //                         Réserver maintenant - {selectedRoom.details?.[0]?.price || 0}€
+// //                         Réserver maintenant - {selectedRoom.details?.[0]?.price || 0}$
 // //                       </>
 // //                     ) : (
 // //                       <>
@@ -1120,7 +1120,7 @@
 // //                       </p>
 // //                       <div className="flex justify-between py-2">
 // //                         <span className="text-gray-600">Prix par nuit</span>
-// //                         <span className="font-medium">{selectedRoom.details?.[0]?.price || 0}€</span>
+// //                         <span className="font-medium">{selectedRoom.details?.[0]?.price || 0}$</span>
 // //                       </div>
 // //                       <div className="flex justify-between py-2">
 // //                         <span className="text-gray-600">Frais de service</span>
@@ -1128,7 +1128,7 @@
 // //                       </div>
 // //                       <div className="border-t pt-3 mt-2 flex justify-between">
 // //                         <span className="font-semibold">Total</span>
-// //                         <span className="font-bold text-xl text-blue-600">{selectedRoom.details?.[0]?.price || 0}€</span>
+// //                         <span className="font-bold text-xl text-blue-600">{selectedRoom.details?.[0]?.price || 0}$</span>
 // //                       </div>
 // //                     </div>
 // //                     <button
@@ -1223,7 +1223,7 @@
 // //                       </div>
 // //                       <div className="border-t pt-2 flex justify-between">
 // //                         <span className="font-semibold">Total</span>
-// //                         <span className="font-bold text-xl text-blue-600">{selectedRoom.details?.[0]?.price || 0}€</span>
+// //                         <span className="font-bold text-xl text-blue-600">{selectedRoom.details?.[0]?.price || 0}$</span>
 // //                       </div>
 // //                     </div>
 // //                     <div className="flex gap-3">
@@ -1265,7 +1265,7 @@
 // //                     </div>
 // //                     <div className="flex justify-between">
 // //                       <span className="text-gray-600">Montant</span>
-// //                       <span className="font-bold">{confirmedBooking.amount}€</span>
+// //                       <span className="font-bold">{confirmedBooking.amount}$</span>
 // //                     </div>
 // //                     <div className="flex justify-between">
 // //                       <span className="text-gray-600">Paiement</span>
@@ -1293,7 +1293,7 @@
 // //   )
 // // }
 
-// // app/dashboard/client/rooms/page.tsx
+// // app/client/chambre/page.tsx
 // 'use client'
 
 // import { useState, useEffect } from 'react'
@@ -1459,7 +1459,7 @@
 //       setShowAuthModal(true)
 //     } else {
 //       // Rediriger vers la page de réservation
-//       router.push(`/dashboard/client/reservation?room=${room.id}&number=${room.room_number}`)
+//       router.push(`/client//reservation?room=${room.id}&number=${room.room_number}`)
 //     }
 //   }
 
@@ -1530,7 +1530,7 @@
 
 //               {/* Liens */}
 //               <button
-//                 onClick={() => router.push('/dashboard/client/bookings')}
+//                 onClick={() => router.push('/client//bookings')}
 //                 className="text-xs text-gray-500 hover:text-gray-900 flex items-center gap-1.5"
 //               >
 //                 <Calendar className="h-3.5 w-3.5" />
@@ -1573,7 +1573,7 @@
 //               </div>
 //             </div>
 //             <button
-//               onClick={() => router.push('/dashboard/client/bookings')}
+//               onClick={() => router.push('/client//bookings')}
 //               className="text-xs text-gray-500 hover:text-gray-900 underline"
 //             >
 //               Voir mes réservations
@@ -1684,7 +1684,7 @@
 //                         Chambre {room.room_number}
 //                       </h3>
 //                       <span className="text-sm font-semibold text-gray-900">
-//                         {detail?.price ? `${detail.price}€` : '—'}
+//                         {detail?.price ? `${detail.price}$` : '—'}
 //                       </span>
 //                     </div>
                     
@@ -1815,7 +1815,7 @@
 // }
 
 
-// app/dashboard/client/rooms/page.tsx
+// app/client/chambre/page.tsx
 'use client'
 
 import { useState, useEffect } from 'react'
@@ -2055,7 +2055,7 @@ export default function ClientRoomsPage() {
 
               {/* Liens */}
               <button
-                onClick={() => router.push('/dashboard/client/bookings')}
+                onClick={() => router.push('/client//bookings')}
                 className="text-xs text-gray-500 hover:text-gray-900 flex items-center gap-1.5"
               >
                 <Calendar className="h-3.5 w-3.5" />
@@ -2098,7 +2098,7 @@ export default function ClientRoomsPage() {
               </div>
             </div>
             <button
-              onClick={() => router.push('/dashboard/client/bookings')}
+              onClick={() => router.push('/client//bookings')}
               className="text-xs text-gray-500 hover:text-gray-900 underline"
             >
               Voir mes réservations
@@ -2219,7 +2219,7 @@ export default function ClientRoomsPage() {
                         Chambre {room.room_number}
                       </h3>
                       <span className="text-sm font-semibold text-gray-900">
-                        {detail?.price ? `${detail.price}€` : '—'}
+                        {detail?.price ? `${detail.price}$` : '—'}
                       </span>
                     </div>
                     
@@ -2291,7 +2291,7 @@ export default function ClientRoomsPage() {
                   <p className="text-xs text-gray-400 mt-1">{getTypeLabel(selectedRoom.details?.[0]?.type || 'standard')}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-2xl font-light text-gray-900">{selectedRoom.details?.[0]?.price || 0}€</p>
+                  <p className="text-2xl font-light text-gray-900">{selectedRoom.details?.[0]?.price || 0}$</p>
                   <p className="text-xs text-gray-400">par nuit</p>
                 </div>
               </div>
@@ -2366,7 +2366,7 @@ export default function ClientRoomsPage() {
                 <div className="border border-gray-100 rounded-lg p-4">
                   <div className="flex justify-between mb-2">
                     <span className="text-sm text-gray-500">Prix par nuit</span>
-                    <span className="text-sm text-gray-900">{selectedRoom.details?.[0]?.price || 0}€</span>
+                    <span className="text-sm text-gray-900">{selectedRoom.details?.[0]?.price || 0}$</span>
                   </div>
                   <div className="flex justify-between mb-2">
                     <span className="text-sm text-gray-500">Frais de service</span>
@@ -2374,7 +2374,7 @@ export default function ClientRoomsPage() {
                   </div>
                   <div className="border-t pt-3 mt-2 flex justify-between">
                     <span className="text-sm font-medium text-gray-900">Total</span>
-                    <span className="text-lg font-semibold text-gray-900">{selectedRoom.details?.[0]?.price || 0}€</span>
+                    <span className="text-lg font-semibold text-gray-900">{selectedRoom.details?.[0]?.price || 0}$</span>
                   </div>
                 </div>
               </div>
@@ -2392,7 +2392,7 @@ export default function ClientRoomsPage() {
                     className="w-full py-3 text-sm font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 transition-colors"
                     type="button"
                   >
-                    {user ? `Réserver · ${selectedRoom.details?.[0]?.price || 0}€` : 'Se connecter pour réserver'}
+                    {user ? `Réserver · ${selectedRoom.details?.[0]?.price || 0}$` : 'Se connecter pour réserver'}
                   </button>
                 )
               ) : (

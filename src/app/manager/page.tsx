@@ -408,51 +408,7 @@ export default function ManagerDashboard() {
           )}
         </div>
 
-        <div className="bg-white rounded-xl border p-6">
-          <h3 className="font-semibold text-gray-900 mb-4">Accès rapides</h3>
-          <div className="space-y-2">
-            <Link 
-              href="/dashboard/manager/rooms"
-              className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-blue-50 hover:text-blue-700 transition-colors group"
-            >
-              <div className="flex items-center gap-3">
-                <DoorOpen className="h-5 w-5 text-gray-400 group-hover:text-blue-600" />
-                <span className="text-sm font-medium">Gestion des chambres</span>
-              </div>
-              <ChevronRight className="h-4 w-4 text-gray-400" />
-            </Link>
-            <Link 
-              href="/dashboard/manager/clients"
-              className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-green-50 hover:text-green-700 transition-colors group"
-            >
-              <div className="flex items-center gap-3">
-                <Users className="h-5 w-5 text-gray-400 group-hover:text-green-600" />
-                <span className="text-sm font-medium">Gestion des clients</span>
-              </div>
-              <ChevronRight className="h-4 w-4 text-gray-400" />
-            </Link>
-            <Link 
-              href="/dashboard/manager/bookings"
-              className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-purple-50 hover:text-purple-700 transition-colors group"
-            >
-              <div className="flex items-center gap-3">
-                <Calendar className="h-5 w-5 text-gray-400 group-hover:text-purple-600" />
-                <span className="text-sm font-medium">Réservations</span>
-              </div>
-              <ChevronRight className="h-4 w-4 text-gray-400" />
-            </Link>
-            <Link 
-              href="/dashboard/manager/reports"
-              className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-orange-50 hover:text-orange-700 transition-colors group"
-            >
-              <div className="flex items-center gap-3">
-                <TrendingUp className="h-5 w-5 text-gray-400 group-hover:text-orange-600" />
-                <span className="text-sm font-medium">Rapports</span>
-              </div>
-              <ChevronRight className="h-4 w-4 text-gray-400" />
-            </Link>
-          </div>
-        </div>
+        
       </div>
     </div>
   )

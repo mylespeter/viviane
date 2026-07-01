@@ -1,32 +1,34 @@
 // components/Navigation.tsx
 'use client';
 
-import { LogOut, User as UserIcon, Menu, X, Home, Users, BarChart3, DoorOpen, Settings, ChevronDown, Key, UserCheck } from 'lucide-react';
+import { LogOut, User as UserIcon, Menu, X, Home, Users, BarChart3, DoorOpen, Settings, ChevronDown, Key, UserCheck, UserCheck2, ChartArea } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useState, useEffect } from 'react';
-import { CheckBadgeIcon, UserGroupIcon } from '@heroicons/react/24/outline';
+import { CheckBadgeIcon, DocumentTextIcon, UserGroupIcon } from '@heroicons/react/24/outline';
+import { FaCogs } from 'react-icons/fa';
 
 // Définition des menus par rôle pour le système hôtelier
 const menuConfig = {
   manager: [
     { href: '/utilisateurs', label: 'Utilisateurs', icon: Users, tooltip: 'Gérer les utilisateurs' },
-    { href: '/reception/check-in', label: 'Check-in/out', icon: DoorOpen, tooltip: 'Gérer les chambres' },
-    { href: '/gestion-chambres', label: 'Gestion des chambres', icon: DoorOpen, tooltip: 'Gérer les chambres' },
+    { href: '/reception/check-in', label: 'Check-in/out', icon: UserCheck2, tooltip: 'Gérer les chambres' },
+    { href: '/gestion-chambres', label: 'Chambres', icon: DoorOpen, tooltip: 'Gérer les chambres' },
     { href: '/bookings', label: 'Reservations', icon: UserGroupIcon, tooltip: 'Voir les reservations' },
-        { href: '/control', label: 'Chambre ', icon: DoorOpen, tooltip: 'Gérer les clients' },
+        { href: '/manager/stats', label: 'Statistiques', icon: ChartArea, tooltip: 'Voir les statistiques' },
+        { href: '/manager/reports', label: 'Rapports', icon: DocumentTextIcon, tooltip: 'Voir les rapports' },
 
   ],
 
   agent: [
     { href: '/dashboard/agent', label: 'Gestion', icon: UserCheck, tooltip: 'Tableau de bord' },
     { href: '/bookings', label: 'Reservations', icon: UserGroupIcon, tooltip: 'Gérer les chambres' },
-    { href: '/control', label: 'Chambre ', icon: DoorOpen, tooltip: 'Gérer les clients' },
+    { href: '/control', label: 'Control ', icon: FaCogs, tooltip: 'Gérer les clients' },
   ],
   client: [
-    { href: '/dashboard/client', label: 'Ma Chambre', icon: DoorOpen, tooltip: 'Ma chambre' },
-    { href: '/reservation', label: 'Reservation et chambres', icon: CheckBadgeIcon, tooltip: 'Chambre disponible et reservation' },
+    { href: '/client/mes-reservations', label: 'Mes reservations', icon: DoorOpen, tooltip: 'Mes reservations' },
+    { href: '/client/chambre', label: 'Chambres Disponible', icon: CheckBadgeIcon, tooltip: 'Chambre disponible et reservation' },
     { href: '/history', label: 'Historique', icon: BarChart3, tooltip: 'Mon historique' },
   ],
 };
@@ -109,7 +111,7 @@ export default function Navigation() {
             <div className="flex items-center">
               {/* Logo */}
               <div className="flex-shrink-0 flex items-center">
-                <Link href={`/dashboard/${user.role}`} className="flex items-center space-x-3 group">
+                <Link href={`/dashboard`} className="flex items-center space-x-3 group">
                 {/* <img src='/logoicon.png' className='w-20'/> */}
                 <Home className='rotate-3 text-gray-600'/>
                 </Link>
@@ -244,19 +246,7 @@ export default function Navigation() {
                           </div>
                         </Link>
                         
-                        <Link
-                          href={`/dashboard/${user.role}/settings`}
-                          className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center group transition-colors"
-                          onClick={() => setShowUserMenu(false)}
-                        >
-                          <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center mr-3 group-hover:bg-gray-200 transition-colors">
-                            <Settings className="w-4 h-4 text-gray-500" />
-                          </div>
-                          <div>
-                            <p className="font-medium">Paramètres</p>
-                            <p className="text-xs text-gray-400">Changer le mot de passe</p>
-                          </div>
-                        </Link>
+                       
                         
                         <div className="border-t border-gray-100 mt-1 pt-1">
                           <button

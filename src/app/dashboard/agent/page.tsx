@@ -12,7 +12,7 @@ import {
   ChevronRight, Users, AlertCircle, AlertTriangle,
   Calendar, Bed, DollarSign, Settings, Image as ImageIcon,
   Wifi, Tv, Wind, Coffee, Bath, Star,
-  Edit2, Eye, Upload
+  Edit2, Eye, Upload, Clock
 } from 'lucide-react'
 
 type RoomDetail = {
@@ -43,6 +43,12 @@ type Room = {
     genre: string
     photo_profil: string
   }
+  booking?: {
+    id: number
+    checkin_date: string
+    checkout_date: string
+    amount: number
+  }
 }
 
 type Client = {
@@ -54,9 +60,10 @@ type Client = {
   adresse: string
   photo_profil: string
   created_at: string
-  active_reservation?: {
-    room_number: string
-    checkin_date: string
+  reservation_status?: {
+    type: 'active_checkin' | 'confirmed_booking'
+    roomNumber: string
+    message: string
   } | null
 }
 
@@ -89,13 +96,11 @@ export default function RoomsManagementPage() {
   const [isProcessing, setIsProcessing] = useState(false)
   const [uploading, setUploading] = useState(false)
   
-  // Recherche clients
+  // Recherche clients (uniquement pour chambres libres)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<Client[]>([])
   const [selectedClient, setSelectedClient] = useState<Client | null>(null)
   const [showClientProfile, setShowClientProfile] = useState(false)
-  const [clientAlreadyCheckedIn, setClientAlreadyCheckedIn] = useState(false)
-  const [clientCurrentRoom, setClientCurrentRoom] = useState('')
   
   // Form nouveau client
   const [formData, setFormData] = useState({
@@ -106,6 +111,16 @@ export default function RoomsManagementPage() {
     password: '123456',
     genre: 'M'
   })
+
+  // 🆕 Gestion des dates et prix
+  const [checkInDate, setCheckInDate] = useState<string>(
+    new Date().toISOString().split('T')[0]
+  )
+  const [checkOutDate, setCheckOutDate] = useState<string>(
+    new Date(Date.now() + 86400000).toISOString().split('T')[0]
+  )
+  const [numberOfNights, setNumberOfNights] = useState(1)
+  const [totalPrice, setTotalPrice] = useState(0)
 
   // Form détails chambre
   const [detailForm, setDetailForm] = useState<RoomDetail>({
@@ -125,9 +140,27 @@ export default function RoomsManagementPage() {
     fetchRooms()
   }, [])
 
+  // 🆕 Calculer le prix total quand les dates ou la chambre changent
+  useEffect(() => {
+    if (checkInDate && checkOutDate && selectedRoom) {
+      const checkIn = new Date(checkInDate)
+      const checkOut = new Date(checkOutDate)
+      const diffTime = checkOut.getTime() - checkIn.getTime()
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+      
+      const nights = Math.max(1, diffDays)
+      setNumberOfNights(nights)
+      
+      const pricePerNight = selectedRoom.details?.[0]?.price || 0
+      setTotalPrice(pricePerNight * nights)
+    }
+  }, [checkInDate, checkOutDate, selectedRoom])
+
   const fetchRooms = async () => {
     try {
-      const { data, error } = await supabase
+      setLoading(true)
+      
+      const { data: roomsData, error } = await supabase
         .from('rooms')
         .select(`
           *,
@@ -144,16 +177,79 @@ export default function RoomsManagementPage() {
         .order('room_number')
 
       if (error) throw error
-      if (data) setRooms(data)
+
+      if (!roomsData) {
+        setRooms([])
+        return
+      }
+
+      // Récupérer les bookings pour les chambres réservées et occupées
+      const roomsWithClients = await Promise.all(
+        roomsData.map(async (room) => {
+          if (room.statut === 'reservee' || room.statut === 'occupee') {
+            const { data: booking } = await supabase
+              .from('bookings')
+              .select(`
+                id,
+                client_id,
+                amount,
+                payment_status,
+                status,
+                created_at,
+                checkin_date,
+                checkout_date,
+                clients:client_id(
+                  id,
+                  username,
+                  email,
+                  telephone,
+                  genre,
+                  photo_profil
+                )
+              `)
+              .eq('room_id', room.id)
+              .eq('payment_status', 'paid')
+              .in('status', ['confirmed', 'pending'])
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .maybeSingle()
+
+            if (booking?.clients) {
+              const clientData = Array.isArray(booking.clients) ? booking.clients[0] : booking.clients
+              room.users = {
+                id: clientData.id,
+                username: clientData.username,
+                email: clientData.email,
+                telephone: clientData.telephone || '',
+                genre: clientData.genre || 'M',
+                photo_profil: clientData.photo_profil || ''
+              }
+              room.checkin_time = booking.created_at
+              
+              // Ajouter les infos de booking
+              if (booking.checkin_date || booking.checkout_date) {
+                room.booking = {
+                  id: booking.id,
+                  checkin_date: booking.checkin_date,
+                  checkout_date: booking.checkout_date,
+                  amount: booking.amount
+                }
+              }
+            }
+          }
+          return room
+        })
+      )
+
+      setRooms(roomsWithClients)
+
     } catch (error) {
       console.error('Erreur:', error)
-      showToast('Erreur lors du chargement', 'error')
     } finally {
       setLoading(false)
     }
   }
 
-  // Upload d'image
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
     if (!files || files.length === 0) return
@@ -172,7 +268,6 @@ export default function RoomsManagementPage() {
 
         if (error) throw error
 
-        // Construction de l'URL publique
         const publicUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/rooms/${fileName}`
         urls.push(publicUrl)
       }
@@ -186,13 +281,11 @@ export default function RoomsManagementPage() {
     }
   }
 
-  // Supprimer une image
   const removeImage = (index: number) => {
     const newImages = detailForm.images.filter((_, i) => i !== index)
     setDetailForm({ ...detailForm, images: newImages })
   }
 
-  // Sauvegarder les détails
   const saveRoomDetails = async () => {
     if (!selectedRoom) return
     setIsProcessing(true)
@@ -244,7 +337,6 @@ export default function RoomsManagementPage() {
     }
   }
 
-  // Ouvrir les détails
   const openDetails = (room: Room) => {
     setSelectedRoom(room)
     const detail = room.details?.[0]
@@ -267,7 +359,6 @@ export default function RoomsManagementPage() {
     setShowDetailsModal(true)
   }
 
-  // Toggle équipement
   const toggleAmenity = (amenity: string) => {
     const current = detailForm.amenities || []
     const updated = current.includes(amenity)
@@ -276,71 +367,138 @@ export default function RoomsManagementPage() {
     setDetailForm({ ...detailForm, amenities: updated })
   }
 
-  // Vérifier si un client a déjà une chambre
-  const checkClientActiveReservation = async (clientId: number) => {
+  const verifyClientBooking = async (clientId: number, roomId: number) => {
     const { data } = await supabase
-      .from('rooms')
-      .select('room_number')
-      .eq('current_client_id', clientId)
-      .eq('statut', 'occupee')
-      .single()
-    return data ? data.room_number : null
+      .from('bookings')
+      .select('id, status, payment_status, checkin_date, checkout_date, amount')
+      .eq('client_id', clientId)
+      .eq('room_id', roomId)
+      .eq('payment_status', 'paid')
+      .in('status', ['confirmed', 'pending'])
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+
+    return data
   }
 
-  // Rechercher des clients
-  const searchClients = async (query: string) => {
-    setSearchQuery(query)
-    if (query.length < 2) { setSearchResults([]); return }
+  const openCheckIn = (room: Room) => {
+    if (room.statut !== 'libre' && room.statut !== 'reservee') {
+      showToast('Cette chambre n\'est pas disponible', 'warning')
+      return
+    }
     
-    const { data } = await supabase
-      .from('users').select('*').eq('role', 'client')
-      .or(`username.ilike.%${query}%,email.ilike.%${query}%,telephone.ilike.%${query}%`)
-      .order('username').limit(10)
-      
-    if (data) {
-      const clientsWithStatus = await Promise.all(data.map(async (client) => {
-        const activeRoom = await checkClientActiveReservation(client.id)
-        return { 
-          ...client, 
-          active_reservation: activeRoom ? { 
-            room_number: activeRoom, 
-            checkin_date: new Date().toISOString() 
-          } : null 
-        }
-      }))
-      setSearchResults(clientsWithStatus)
+    setSelectedRoom(room)
+    setShowCheckIn(true)
+    resetCheckInForm()
+    
+    // Réinitialiser les dates
+    setCheckInDate(new Date().toISOString().split('T')[0])
+    setCheckOutDate(new Date(Date.now() + 86400000).toISOString().split('T')[0])
+    
+    // Si la chambre est réservée, charger le client qui a réservé
+    if (room.statut === 'reservee') {
+      loadReservedClient(room)
     }
   }
 
-  const selectClient = async (client: Client) => {
-    const activeRoom = await checkClientActiveReservation(client.id)
-    if (activeRoom) {
-      setClientAlreadyCheckedIn(true)
-      setClientCurrentRoom(activeRoom)
-      showToast(`Ce client occupe déjà la chambre ${activeRoom}`, 'warning')
-    } else {
-      setClientAlreadyCheckedIn(false)
-      setClientCurrentRoom('')
+  const loadReservedClient = async (room: Room) => {
+    try {
+      const { data: booking } = await supabase
+        .from('bookings')
+        .select(`
+          id,
+          client_id,
+          amount,
+          created_at,
+          checkin_date,
+          checkout_date,
+          clients:client_id(
+            id,
+            username,
+            email,
+            telephone,
+            genre,
+            photo_profil
+          )
+        `)
+        .eq('room_id', room.id)
+        .eq('payment_status', 'paid')
+        .in('status', ['confirmed', 'pending'])
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+
+      if (booking?.clients) {
+        const clientData = Array.isArray(booking.clients) ? booking.clients[0] : booking.clients
+        
+        setSelectedClient({
+          id: clientData.id,
+          username: clientData.username,
+          email: clientData.email,
+          telephone: clientData.telephone || '',
+          genre: clientData.genre || 'M',
+          adresse: '',
+          photo_profil: clientData.photo_profil || '',
+          created_at: booking.created_at || ''
+        })
+        setShowClientProfile(true)
+        
+        // Si la réservation a des dates, les utiliser
+        if (booking.checkin_date) setCheckInDate(booking.checkin_date)
+        if (booking.checkout_date) setCheckOutDate(booking.checkout_date)
+      }
+    } catch (error) {
+      console.error('Erreur chargement client réservé:', error)
     }
-    setSelectedClient({ 
-      ...client, 
-      active_reservation: activeRoom ? { 
-        room_number: activeRoom, 
-        checkin_date: new Date().toISOString() 
-      } : null 
-    })
-    setShowClientProfile(true)
   }
 
-  // CHECK-IN client existant
   const handleCheckInExistingClient = async () => {
-    if (!selectedRoom || !selectedClient || clientAlreadyCheckedIn) return
+    if (!selectedRoom || !selectedClient) return
     setIsProcessing(true)
 
     try {
-      const activeRoom = await checkClientActiveReservation(selectedClient.id)
-      if (activeRoom) {
-        showToast(`Ce client est déjà dans la chambre ${activeRoom}`, 'error')
+      const existingBooking = await verifyClientBooking(selectedClient.id, selectedRoom.id)
+      
+      if (!existingBooking) {
+        // Créer une nouvelle réservation
+        const { error: bookingError } = await supabase
+          .from('bookings')
+          .insert([{
+            room_id: selectedRoom.id,
+            client_id: selectedClient.id,
+            amount: totalPrice,
+            status: 'confirmed',
+            payment_method: 'cash',
+            payment_status: 'paid',
+            checkin_date: checkInDate,
+            checkout_date: checkOutDate
+          }])
+
+        if (bookingError) throw bookingError
+      } else {
+        // Mettre à jour la réservation existante
+        const { error: updateError } = await supabase
+          .from('bookings')
+          .update({
+            checkin_date: checkInDate,
+            checkout_date: checkOutDate,
+            status: 'confirmed',
+            amount: totalPrice
+          })
+          .eq('id', existingBooking.id)
+
+        if (updateError) throw updateError
+      }
+
+      const { data: roomCheck } = await supabase
+        .from('rooms')
+        .select('statut')
+        .eq('id', selectedRoom.id)
+        .single()
+      
+      if (roomCheck?.statut !== 'libre' && roomCheck?.statut !== 'reservee') {
+        showToast('❌ Cette chambre n\'est plus disponible', 'error')
         setIsProcessing(false)
         return
       }
@@ -353,11 +511,10 @@ export default function RoomsManagementPage() {
           checkin_time: new Date().toISOString()
         })
         .eq('id', selectedRoom.id)
-        .eq('statut', 'libre')
 
       if (error) throw error
 
-      showToast(`✅ ${selectedClient.username} installé chambre ${selectedRoom.room_number}`, 'success')
+      showToast(`✅ ${selectedClient.username} installé chambre ${selectedRoom.room_number} (${numberOfNights} nuit${numberOfNights > 1 ? 's' : ''} - ${totalPrice}$)`, 'success')
       resetCheckIn()
       fetchRooms()
     } catch (error: any) {
@@ -367,7 +524,28 @@ export default function RoomsManagementPage() {
     }
   }
 
-  // CHECK-IN nouveau client
+  const searchClients = async (query: string) => {
+    setSearchQuery(query)
+    if (query.length < 2) { setSearchResults([]); return }
+    
+    const { data } = await supabase
+      .from('users')
+      .select('*')
+      .eq('role', 'client')
+      .or(`username.ilike.%${query}%,email.ilike.%${query}%,telephone.ilike.%${query}%`)
+      .order('username')
+      .limit(10)
+      
+    if (data) {
+      setSearchResults(data)
+    }
+  }
+
+  const selectClient = (client: Client) => {
+    setSelectedClient(client)
+    setShowClientProfile(true)
+  }
+
   const handleCheckInNewClient = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!selectedRoom) return
@@ -403,6 +581,22 @@ export default function RoomsManagementPage() {
 
       if (userError) throw userError
 
+      // Créer la réservation avec les dates et le prix total
+      const { error: bookingError } = await supabase
+        .from('bookings')
+        .insert([{
+          room_id: selectedRoom.id,
+          client_id: newUser.id,
+          amount: totalPrice,
+          status: 'confirmed',
+          payment_method: 'cash',
+          payment_status: 'paid',
+          checkin_date: checkInDate,
+          checkout_date: checkOutDate
+        }])
+
+      if (bookingError) throw bookingError
+
       const { error: roomError } = await supabase
         .from('rooms')
         .update({
@@ -414,7 +608,7 @@ export default function RoomsManagementPage() {
 
       if (roomError) throw roomError
 
-      showToast(`✅ ${formData.username} ajouté chambre ${selectedRoom.room_number}`, 'success')
+      showToast(`✅ ${formData.username} ajouté chambre ${selectedRoom.room_number} (${numberOfNights} nuit${numberOfNights > 1 ? 's' : ''} - ${totalPrice}$)`, 'success')
       resetCheckIn()
       fetchRooms()
     } catch (error: any) {
@@ -424,14 +618,15 @@ export default function RoomsManagementPage() {
     }
   }
 
-  // CHECK-OUT
   const handleCheckOut = async () => {
     if (!selectedRoom) return
     setIsProcessing(true)
 
     try {
       const clientName = selectedRoom.users?.username || 'Client'
+      const now = new Date().toISOString()
       
+      // Libérer la chambre
       const { error } = await supabase
         .from('rooms')
         .update({
@@ -442,6 +637,21 @@ export default function RoomsManagementPage() {
         .eq('id', selectedRoom.id)
 
       if (error) throw error
+
+      // Mettre à jour la réservation
+      if (selectedRoom.current_client_id) {
+        await supabase
+          .from('bookings')
+          .update({
+            checkout_date: now.split('T')[0],
+            status: 'completed'
+          })
+          .eq('room_id', selectedRoom.id)
+          .eq('client_id', selectedRoom.current_client_id)
+          .eq('status', 'confirmed')
+          .order('created_at', { ascending: false })
+          .limit(1)
+      }
 
       showToast(`👋 ${clientName} a quitté la chambre ${selectedRoom.room_number}`, 'success')
       setShowCheckOut(false)
@@ -454,33 +664,23 @@ export default function RoomsManagementPage() {
     }
   }
 
-  const openCheckIn = (room: Room) => {
-    if (room.statut !== 'libre') {
-      showToast('Cette chambre est déjà occupée', 'warning')
-      return
-    }
-    setSelectedRoom(room)
-    setShowCheckIn(true)
-    resetCheckInForm()
-  }
-
   const resetCheckIn = () => {
     setShowCheckIn(false)
     setShowClientProfile(false)
     setSelectedRoom(null)
     setSelectedClient(null)
-    setClientAlreadyCheckedIn(false)
-    setClientCurrentRoom('')
     setSearchQuery('')
     setSearchResults([])
     setShowNewClientForm(false)
     setFormData({ username: '', email: '', telephone: '', adresse: '', password: '123456', genre: 'M' })
+    setCheckInDate(new Date().toISOString().split('T')[0])
+    setCheckOutDate(new Date(Date.now() + 86400000).toISOString().split('T')[0])
+    setNumberOfNights(1)
+    setTotalPrice(0)
   }
 
   const resetCheckInForm = () => {
     setSelectedClient(null)
-    setClientAlreadyCheckedIn(false)
-    setClientCurrentRoom('')
     setSearchQuery('')
     setSearchResults([])
     setShowNewClientForm(false)
@@ -495,6 +695,15 @@ export default function RoomsManagementPage() {
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit'
+    })
+  }
+
+  const formatDateOnly = (dateString: string | null) => {
+    if (!dateString) return 'N/A'
+    return new Date(dateString).toLocaleDateString('fr-FR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
     })
   }
 
@@ -513,6 +722,17 @@ export default function RoomsManagementPage() {
     return found?.icon || Star
   }
 
+  const getStatusBadge = (statut: string) => {
+    if (statut === 'occupee') {
+      return { bg: 'bg-red-100', text: 'text-red-700', label: 'Occupée' }
+    } else if (statut === 'libre') {
+      return { bg: 'bg-green-100', text: 'text-green-700', label: 'Libre' }
+    } else if (statut === 'reservee') {
+      return { bg: 'bg-yellow-100', text: 'text-yellow-700', label: 'Réservée' }
+    }
+    return { bg: 'bg-gray-100', text: 'text-gray-700', label: statut }
+  }
+
   if (loading) return (
     <div className="p-8 flex items-center justify-center min-h-[400px]">
       <div className="text-center">
@@ -524,6 +744,7 @@ export default function RoomsManagementPage() {
 
   const libreCount = rooms.filter(r => r.statut === 'libre').length
   const occupeeCount = rooms.filter(r => r.statut === 'occupee').length
+  const reserveeCount = rooms.filter(r => r.statut === 'reservee').length
 
   return (
     <div className="p-6">
@@ -534,12 +755,16 @@ export default function RoomsManagementPage() {
             <DoorOpen className="h-7 w-7" />
             Gestion des Chambres
           </h1>
-          <p className="text-sm text-gray-500 mt-1">Check In & Check Out</p>
+          <p className="text-sm text-gray-500 mt-1">Gérez les chambres, prix et équipements</p>
         </div>
         <div className="flex gap-3">
           <div className="bg-green-50 rounded-lg px-4 py-2 text-center min-w-[80px]">
             <div className="text-xl font-semibold text-green-700">{libreCount}</div>
             <div className="text-xs text-green-600">Libres</div>
+          </div>
+          <div className="bg-yellow-50 rounded-lg px-4 py-2 text-center min-w-[80px]">
+            <div className="text-xl font-semibold text-yellow-700">{reserveeCount}</div>
+            <div className="text-xs text-yellow-600">Réservées</div>
           </div>
           <div className="bg-red-50 rounded-lg px-4 py-2 text-center min-w-[80px]">
             <div className="text-xl font-semibold text-red-700">{occupeeCount}</div>
@@ -556,11 +781,13 @@ export default function RoomsManagementPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {rooms.map((room) => {
           const detail = room.details?.[0]
+          const statusBadge = getStatusBadge(room.statut)
+          
           return (
             <div key={room.id} className={`bg-white rounded-xl border-2 overflow-hidden transition-all hover:shadow-md ${
-              room.statut === 'occupee' ? 'border-red-200' : 'border-green-200'
+              room.statut === 'occupee' ? 'border-red-200' : 
+              room.statut === 'reservee' ? 'border-yellow-200' : 'border-green-200'
             }`}>
-              {/* Image de la chambre */}
               <div className="relative h-48 bg-gray-100">
                 {detail?.images?.[0] ? (
                   <img 
@@ -578,12 +805,8 @@ export default function RoomsManagementPage() {
                   </div>
                 )}
                 <div className="absolute top-3 right-3 flex gap-2">
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${
-                    room.statut === 'occupee' 
-                      ? 'bg-red-100 text-red-700' 
-                      : 'bg-green-100 text-green-700'
-                  }`}>
-                    {room.statut === 'occupee' ? 'Occupée' : 'Libre'}
+                  <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${statusBadge.bg} ${statusBadge.text}`}>
+                    {statusBadge.label}
                   </span>
                 </div>
                 {detail?.type && (
@@ -601,13 +824,12 @@ export default function RoomsManagementPage() {
                     Chambre {room.room_number}
                   </h3>
                   {detail?.price ? (
-                    <span className="text-lg font-bold text-blue-600">{detail.price}€</span>
+                    <span className="text-lg font-bold text-blue-600">{detail.price}$<span className="text-xs font-normal text-gray-400">/nuit</span></span>
                   ) : (
                     <span className="text-sm text-gray-400">—</span>
                   )}
                 </div>
 
-                {/* Infos rapides */}
                 {detail && (
                   <div className="flex items-center gap-4 text-xs text-gray-500 mb-3">
                     <span className="flex items-center gap-1">
@@ -618,7 +840,6 @@ export default function RoomsManagementPage() {
                   </div>
                 )}
 
-                {/* Équipements */}
                 {detail?.amenities && detail.amenities.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mb-3">
                     {detail.amenities.slice(0, 4).map((amenity) => {
@@ -637,10 +858,14 @@ export default function RoomsManagementPage() {
                   </div>
                 )}
 
-                {/* Occupant */}
-                {room.statut === 'occupee' && room.users && (
-                  <div className="flex items-center gap-3 mb-4 p-3 bg-gray-50 rounded-lg">
-                    <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+                {/* Occupant / Réservation */}
+                {(room.statut === 'occupee' || room.statut === 'reservee') && room.users && (
+                  <div className={`flex items-center gap-3 mb-4 p-3 rounded-lg ${
+                    room.statut === 'reservee' ? 'bg-yellow-50' : 'bg-gray-50'
+                  }`}>
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
+                      room.statut === 'reservee' ? 'bg-yellow-100' : 'bg-blue-100'
+                    }`}>
                       {room.users.photo_profil ? (
                         <img 
                           src={room.users.photo_profil} 
@@ -650,12 +875,32 @@ export default function RoomsManagementPage() {
                           }}
                         />
                       ) : (
-                        <User className="h-5 w-5 text-blue-600" />
+                        <User className={`h-5 w-5 ${room.statut === 'reservee' ? 'text-yellow-600' : 'text-blue-600'}`} />
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium truncate">{room.users.username}</p>
-                      {room.checkin_time && (
+                      {room.booking && (
+                        <div className="text-xs text-gray-500 space-y-0.5 mt-0.5">
+                          <p className="flex items-center gap-1">
+                            <Calendar className="h-3 w-3" />
+                            {formatDateOnly(room.booking.checkin_date)} → {formatDateOnly(room.booking.checkout_date)}
+                          </p>
+                          {room.booking.amount > 0 && (
+                            <p className="flex items-center gap-1 text-blue-600 font-medium">
+                              <DollarSign className="h-3 w-3" />
+                              {room.booking.amount}$
+                            </p>
+                          )}
+                        </div>
+                      )}
+                      {room.statut === 'reservee' && !room.booking && (
+                        <p className="text-xs text-yellow-600 flex items-center gap-1">
+                          <Calendar className="h-3 w-3" />
+                          Réservée et payée
+                        </p>
+                      )}
+                      {room.statut === 'occupee' && room.checkin_time && !room.booking && (
                         <p className="text-xs text-gray-500">{formatDate(room.checkin_time)}</p>
                       )}
                     </div>
@@ -677,6 +922,14 @@ export default function RoomsManagementPage() {
                       className="flex-1 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-1"
                     >
                       <UserPlus className="h-4 w-4" />
+                      Check-in
+                    </button>
+                  ) : room.statut === 'reservee' ? (
+                    <button
+                      onClick={() => openCheckIn(room)}
+                      className="flex-1 py-2 text-sm font-medium text-white bg-yellow-600 rounded-lg hover:bg-yellow-700 transition-colors flex items-center justify-center gap-1"
+                    >
+                      <Calendar className="h-4 w-4" />
                       Check-in
                     </button>
                   ) : (
@@ -705,97 +958,95 @@ export default function RoomsManagementPage() {
             <div className="flex justify-between items-center mb-6">
               <h3 className="text-xl font-bold">
                 Check-in - Chambre {selectedRoom.room_number}
+                {selectedRoom.statut === 'reservee' && (
+                  <span className="ml-2 px-2 py-0.5 bg-yellow-100 text-yellow-700 text-xs rounded-full">
+                    Réservée et payée
+                  </span>
+                )}
               </h3>
               <button onClick={() => resetCheckIn()} className="p-2 hover:bg-gray-100 rounded-lg">
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            {/* Recherche clients */}
-            <div className="mb-4">
-              <label className="block text-sm font-medium mb-2">Rechercher un client existant</label>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => searchClients(e.target.value)}
-                  placeholder="Rechercher par nom, email, téléphone..."
-                  className="w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
+            {/* 🆕 SÉLECTION DES DATES ET CALCUL DU PRIX */}
+            <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+              <div className="flex items-center gap-2 mb-3">
+                <Calendar className="h-5 w-5 text-blue-600" />
+                <h4 className="font-semibold text-blue-900">Dates du séjour</h4>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-blue-700 mb-1">
+                    Check-in
+                  </label>
+                  <input
+                    type="date"
+                    value={checkInDate}
+                    onChange={(e) => {
+                      setCheckInDate(e.target.value)
+                      // Si la date de check-out est avant la nouvelle date de check-in
+                      if (e.target.value >= checkOutDate) {
+                        const nextDay = new Date(e.target.value)
+                        nextDay.setDate(nextDay.getDate() + 1)
+                        setCheckOutDate(nextDay.toISOString().split('T')[0])
+                      }
+                    }}
+                    className="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    min={new Date().toISOString().split('T')[0]}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-blue-700 mb-1">
+                    Check-out
+                  </label>
+                  <input
+                    type="date"
+                    value={checkOutDate}
+                    onChange={(e) => setCheckOutDate(e.target.value)}
+                    className="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    min={checkInDate}
+                  />
+                </div>
               </div>
 
-              {searchResults.length > 0 && !selectedClient && (
-                <div className="mt-2 border rounded-lg divide-y max-h-60 overflow-y-auto">
-                  {searchResults.map((client) => (
-                    <div
-                      key={client.id}
-                      onClick={() => selectClient(client)}
-                      className={`p-3 hover:bg-blue-50 cursor-pointer flex items-center justify-between ${
-                        client.active_reservation ? 'opacity-60' : ''
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center relative">
-                          {client.photo_profil ? (
-                            <img src={client.photo_profil} className="w-10 h-10 rounded-full object-cover" />
-                          ) : (
-                            <User className="h-5 w-5 text-gray-400" />
-                          )}
-                          {client.active_reservation && (
-                            <div className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full border-2 border-white" />
-                          )}
-                        </div>
-                        <div>
-                          <p className="font-medium text-sm">{client.username}</p>
-                          <p className="text-xs text-gray-500">{client.email}</p>
-                          {client.active_reservation && (
-                            <p className="text-xs text-red-500 flex items-center gap-1 mt-0.5">
-                              <AlertTriangle className="h-3 w-3" />
-                              Chambre {client.active_reservation.room_number}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                      <ChevronRight className="h-4 w-4 text-gray-400" />
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {searchQuery.length >= 2 && searchResults.length === 0 && !selectedClient && (
-                <div className="mt-2 p-4 bg-gray-50 rounded-lg text-center text-sm text-gray-500">
-                  <Users className="h-8 w-8 mx-auto mb-2 text-gray-300" />
-                  Aucun client trouvé
+              {/* Résumé du prix */}
+              {selectedRoom.details?.[0]?.price && selectedRoom.details[0].price > 0 && (
+                <div className="mt-4 pt-3 border-t border-blue-200">
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="text-sm text-blue-700">
+                      {numberOfNights} nuit{numberOfNights > 1 ? 's' : ''} × {selectedRoom.details[0].price}$
+                    </span>
+                    <span className="text-sm text-blue-700">
+                      = {totalPrice}$
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center pt-2 border-t border-blue-200">
+                    <span className="font-semibold text-blue-900">Total à payer</span>
+                    <span className="text-xl font-bold text-blue-600">{totalPrice}$</span>
+                  </div>
                 </div>
               )}
             </div>
 
-            {/* Profil client sélectionné */}
-            {selectedClient && showClientProfile && (
-              <div className={`mb-4 p-4 rounded-lg border-2 ${
-                clientAlreadyCheckedIn ? 'bg-red-50 border-red-300' : 'bg-blue-50 border-blue-200'
-              }`}>
-                {clientAlreadyCheckedIn && (
-                  <div className="flex items-start gap-2 mb-4 p-3 bg-red-100 rounded-lg">
-                    <AlertTriangle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <p className="font-medium text-red-800">Client déjà enregistré</p>
-                      <p className="text-sm text-red-700">
-                        Ce client occupe la <strong>chambre {clientCurrentRoom}</strong>
-                      </p>
-                    </div>
+            {/* SI CHAMBRE RÉSERVÉE : Afficher directement le client qui a réservé */}
+            {selectedRoom.statut === 'reservee' && selectedClient && (
+              <div className="mb-4 p-4 rounded-lg border-2 bg-blue-50 border-blue-200">
+                <div className="mb-3 p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+                  <div className="flex items-center gap-2 mb-1">
+                    <Calendar className="h-4 w-4 text-yellow-600" />
+                    <p className="text-xs font-medium text-yellow-800">Réservation payée et confirmée</p>
                   </div>
-                )}
+                  <p className="text-xs text-yellow-700">Ce client a déjà payé pour cette chambre</p>
+                </div>
 
-                <div className="flex items-center gap-4 mb-3">
-                  <div className={`w-16 h-16 rounded-full flex items-center justify-center ${
-                    clientAlreadyCheckedIn ? 'bg-red-200' : 'bg-blue-200'
-                  }`}>
+                <div className="flex items-center gap-4 mb-4">
+                  <div className="w-16 h-16 bg-blue-200 rounded-full flex items-center justify-center">
                     {selectedClient.photo_profil ? (
                       <img src={selectedClient.photo_profil} className="w-16 h-16 rounded-full object-cover" />
                     ) : (
-                      <User className={`h-8 w-8 ${clientAlreadyCheckedIn ? 'text-red-600' : 'text-blue-600'}`} />
+                      <User className="h-8 w-8 text-blue-600" />
                     )}
                   </div>
                   <div>
@@ -813,17 +1064,11 @@ export default function RoomsManagementPage() {
                 <div className="flex gap-2">
                   <button
                     onClick={handleCheckInExistingClient}
-                    disabled={clientAlreadyCheckedIn || isProcessing}
-                    className={`flex-1 py-2.5 text-white rounded-lg font-medium flex items-center justify-center gap-2 ${
-                      clientAlreadyCheckedIn || isProcessing
-                        ? 'bg-gray-400 cursor-not-allowed'
-                        : 'bg-green-600 hover:bg-green-700'
-                    }`}
+                    disabled={isProcessing}
+                    className="flex-1 py-2.5 text-white rounded-lg font-medium flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 disabled:opacity-50"
                   >
-                    {isProcessing ? 'Traitement...' : clientAlreadyCheckedIn ? (
-                      <>Déjà en chambre {clientCurrentRoom}</>
-                    ) : (
-                      <><Check className="h-4 w-4" /> Check-in ce client</>
+                    {isProcessing ? 'Traitement...' : (
+                      <><Check className="h-4 w-4" /> Check-in ({totalPrice}$)</>
                     )}
                   </button>
                   <button
@@ -836,85 +1081,189 @@ export default function RoomsManagementPage() {
               </div>
             )}
 
-            {/* Séparateur */}
-            {!showNewClientForm && (
-              <div className="relative my-6">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-gray-300"></div>
-                </div>
-                <div className="relative flex justify-center text-sm">
-                  <span className="px-3 bg-white text-gray-500">ou</span>
-                </div>
-              </div>
-            )}
-
-            {/* Nouveau client */}
-            {!showNewClientForm ? (
-              <button
-                onClick={() => {
-                  setShowNewClientForm(true)
-                  setSelectedClient(null)
-                  setShowClientProfile(false)
-                }}
-                className="w-full py-3 border-2 border-dashed border-blue-300 text-blue-600 rounded-lg hover:bg-blue-50 flex items-center justify-center gap-2 font-medium"
-              >
-                <Plus className="h-5 w-5" />
-                Ajouter un nouveau client
-              </button>
-            ) : (
-              <div>
-                <div className="flex justify-between items-center mb-4">
-                  <h4 className="font-semibold text-lg">Nouveau client</h4>
-                  <button onClick={() => setShowNewClientForm(false)} className="text-sm text-gray-500 hover:text-gray-700">
-                    Annuler
-                  </button>
-                </div>
-
-                <form onSubmit={handleCheckInNewClient} className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-sm font-medium mb-1">Nom complet *</label>
-                      <input type="text" required value={formData.username}
-                        onChange={(e) => setFormData({...formData, username: e.target.value})}
-                        className="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" placeholder="Jean Dupont" />
+            {/* SI CHAMBRE LIBRE : Recherche de clients */}
+            {selectedRoom.statut === 'libre' && (
+              <>
+                {!showClientProfile && (
+                  <div className="mb-4">
+                    <label className="block text-sm font-medium mb-2">Rechercher un client existant</label>
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => searchClients(e.target.value)}
+                        placeholder="Rechercher par nom, email, téléphone..."
+                        className="w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      />
                     </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-1">Genre</label>
-                      <select value={formData.genre}
-                        onChange={(e) => setFormData({...formData, genre: e.target.value})}
-                        className="w-full border rounded-lg p-2.5">
-                        <option value="M">M</option>
-                        <option value="F">F</option>
-                      </select>
+
+                    {searchResults.length > 0 && (
+                      <div className="mt-2 border rounded-lg divide-y max-h-60 overflow-y-auto">
+                        {searchResults.map((client) => (
+                          <div
+                            key={client.id}
+                            onClick={() => selectClient(client)}
+                            className="p-3 hover:bg-blue-50 cursor-pointer flex items-center justify-between"
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center">
+                                {client.photo_profil ? (
+                                  <img src={client.photo_profil} className="w-10 h-10 rounded-full object-cover" />
+                                ) : (
+                                  <User className="h-5 w-5 text-gray-400" />
+                                )}
+                              </div>
+                              <div>
+                                <p className="font-medium text-sm">{client.username}</p>
+                                <p className="text-xs text-gray-500">{client.email}</p>
+                              </div>
+                            </div>
+                            <ChevronRight className="h-4 w-4 text-gray-400" />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {searchQuery.length >= 2 && searchResults.length === 0 && (
+                      <div className="mt-2 p-4 bg-gray-50 rounded-lg text-center text-sm text-gray-500">
+                        <Users className="h-8 w-8 mx-auto mb-2 text-gray-300" />
+                        Aucun client trouvé
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Profil client sélectionné pour chambre libre */}
+                {selectedClient && showClientProfile && (
+                  <div className="mb-4 p-4 rounded-lg border-2 bg-blue-50 border-blue-200">
+                    <div className="flex items-center gap-4 mb-4">
+                      <div className="w-16 h-16 bg-blue-200 rounded-full flex items-center justify-center">
+                        {selectedClient.photo_profil ? (
+                          <img src={selectedClient.photo_profil} className="w-16 h-16 rounded-full object-cover" />
+                        ) : (
+                          <User className="h-8 w-8 text-blue-600" />
+                        )}
+                      </div>
+                      <div>
+                        <p className="font-bold text-lg">{selectedClient.username}</p>
+                        <p className="text-sm text-gray-700">{selectedClient.email}</p>
+                        {selectedClient.telephone && (
+                          <p className="text-sm text-gray-700 flex items-center gap-1 mt-1">
+                            <Phone className="h-3 w-3" />
+                            {selectedClient.telephone}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2">
+                      <button
+                        onClick={handleCheckInExistingClient}
+                        disabled={isProcessing}
+                        className="flex-1 py-2.5 text-white rounded-lg font-medium flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 disabled:opacity-50"
+                      >
+                        {isProcessing ? 'Traitement...' : (
+                          <><Check className="h-4 w-4" /> Check-in ({totalPrice}$)</>
+                        )}
+                      </button>
+                      <button
+                        onClick={resetCheckInForm}
+                        className="px-4 py-2.5 border rounded-lg hover:bg-gray-100"
+                      >
+                        Changer
+                      </button>
                     </div>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Email *</label>
-                    <input type="email" required value={formData.email}
-                      onChange={(e) => setFormData({...formData, email: e.target.value})}
-                      className="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" placeholder="jean@email.com" />
+                )}
+
+                {/* Séparateur */}
+                {!showNewClientForm && (
+                  <div className="relative my-6">
+                    <div className="absolute inset-0 flex items-center">
+                      <div className="w-full border-t border-gray-300"></div>
+                    </div>
+                    <div className="relative flex justify-center text-sm">
+                      <span className="px-3 bg-white text-gray-500">ou</span>
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Téléphone</label>
-                    <input type="tel" value={formData.telephone}
-                      onChange={(e) => setFormData({...formData, telephone: e.target.value})}
-                      className="w-full border rounded-lg p-2.5" placeholder="+243 123 456 789" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Adresse</label>
-                    <input type="text" value={formData.adresse}
-                      onChange={(e) => setFormData({...formData, adresse: e.target.value})}
-                      className="w-full border rounded-lg p-2.5" placeholder="Adresse du client" />
-                  </div>
-                  <div className="bg-blue-50 p-3 rounded-lg text-sm text-blue-800">
-                    Mot de passe par défaut: <strong>123456</strong>
-                  </div>
-                  <button type="submit" disabled={isProcessing}
-                    className="w-full py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium flex items-center justify-center gap-2 disabled:opacity-50">
-                    {isProcessing ? 'Création...' : <><UserPlus className="h-5 w-5" /> Créer le compte et Check-in</>}
+                )}
+
+                {/* Nouveau client */}
+                {!showNewClientForm ? (
+                  <button
+                    onClick={() => {
+                      setShowNewClientForm(true)
+                      setSelectedClient(null)
+                      setShowClientProfile(false)
+                    }}
+                    className="w-full py-3 border-2 border-dashed border-blue-300 text-blue-600 rounded-lg hover:bg-blue-50 flex items-center justify-center gap-2 font-medium"
+                  >
+                    <Plus className="h-5 w-5" />
+                    Ajouter un nouveau client
                   </button>
-                </form>
-              </div>
+                ) : (
+                  <div>
+                    <div className="flex justify-between items-center mb-4">
+                      <h4 className="font-semibold text-lg">Nouveau client</h4>
+                      <button onClick={() => setShowNewClientForm(false)} className="text-sm text-gray-500 hover:text-gray-700">
+                        Annuler
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleCheckInNewClient} className="space-y-4">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-sm font-medium mb-1">Nom complet *</label>
+                          <input type="text" required value={formData.username}
+                            onChange={(e) => setFormData({...formData, username: e.target.value})}
+                            className="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" placeholder="Jean Dupont" />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium mb-1">Genre</label>
+                          <select value={formData.genre}
+                            onChange={(e) => setFormData({...formData, genre: e.target.value})}
+                            className="w-full border rounded-lg p-2.5">
+                            <option value="M">M</option>
+                            <option value="F">F</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-1">Email *</label>
+                        <input type="email" required value={formData.email}
+                          onChange={(e) => setFormData({...formData, email: e.target.value})}
+                          className="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" placeholder="jean@email.com" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-1">Téléphone</label>
+                        <input type="tel" value={formData.telephone}
+                          onChange={(e) => setFormData({...formData, telephone: e.target.value})}
+                          className="w-full border rounded-lg p-2.5" placeholder="+243 123 456 789" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-1">Adresse</label>
+                        <input type="text" value={formData.adresse}
+                          onChange={(e) => setFormData({...formData, adresse: e.target.value})}
+                          className="w-full border rounded-lg p-2.5" placeholder="Adresse du client" />
+                      </div>
+                      <div className="bg-blue-50 p-3 rounded-lg text-sm text-blue-800">
+                        Mot de passe par défaut: <strong>123456</strong>
+                      </div>
+                      <div className="bg-green-50 p-3 rounded-lg text-sm">
+                        <p className="font-medium text-green-800">Résumé du séjour</p>
+                        <p className="text-green-700 mt-1">
+                          {numberOfNights} nuit{numberOfNights > 1 ? 's' : ''} × {selectedRoom.details?.[0]?.price || 0}$ = <strong>{totalPrice}$</strong>
+                        </p>
+                      </div>
+                      <button type="submit" disabled={isProcessing}
+                        className="w-full py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium flex items-center justify-center gap-2 disabled:opacity-50">
+                        {isProcessing ? 'Création...' : <><UserPlus className="h-5 w-5" /> Créer le compte et Check-in ({totalPrice}$)</>}
+                      </button>
+                    </form>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -947,6 +1296,19 @@ export default function RoomsManagementPage() {
                     {selectedRoom.users.telephone && (
                       <p className="text-sm text-gray-600">{selectedRoom.users.telephone}</p>
                     )}
+                    {selectedRoom.booking && (
+                      <div className="mt-2 pt-2 border-t border-orange-200">
+                        <p className="text-xs text-gray-600 flex items-center gap-1">
+                          <Calendar className="h-3 w-3" />
+                          {formatDateOnly(selectedRoom.booking.checkin_date)} → {formatDateOnly(selectedRoom.booking.checkout_date)}
+                        </p>
+                        {selectedRoom.booking.amount > 0 && (
+                          <p className="text-xs font-medium text-orange-700 mt-0.5">
+                            Payé : {selectedRoom.booking.amount}$
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -973,7 +1335,6 @@ export default function RoomsManagementPage() {
       {showDetailsModal && selectedRoom && (
         <div className="fixed inset-0 bg-black/50 flex items-start justify-center z-50 p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl w-full max-w-2xl my-8 shadow-xl">
-            {/* Galerie images */}
             {detailForm.images && detailForm.images.length > 0 && (
               <div className="relative h-64 bg-gray-100 rounded-t-2xl overflow-hidden">
                 <img 
@@ -1009,7 +1370,7 @@ export default function RoomsManagementPage() {
                   </div>
                   <div>
                     <label className="text-xs text-gray-500 uppercase">Prix / nuit</label>
-                    <p className="text-xl font-bold text-blue-600">{detailForm.price || 0}€</p>
+                    <p className="text-xl font-bold text-blue-600">{detailForm.price || 0}$</p>
                   </div>
                   <div className="flex gap-4">
                     <div>
@@ -1054,7 +1415,6 @@ export default function RoomsManagementPage() {
                 </div>
               )}
 
-              {/* Galerie */}
               {detailForm.images && detailForm.images.length > 0 && (
                 <div className="mt-6 pt-6 border-t">
                   <label className="text-xs text-gray-500 uppercase mb-3 block">
@@ -1075,6 +1435,32 @@ export default function RoomsManagementPage() {
                   </div>
                 </div>
               )}
+
+              <div className="mt-6 pt-6 border-t">
+                <label className="text-xs text-gray-500 uppercase mb-2 block">Statut actuel</label>
+                <div className="flex items-center gap-2">
+                  <span className={`px-3 py-1.5 rounded-full text-sm font-medium ${
+                    selectedRoom.statut === 'occupee' ? 'bg-red-100 text-red-700' :
+                    selectedRoom.statut === 'reservee' ? 'bg-yellow-100 text-yellow-700' :
+                    'bg-green-100 text-green-700'
+                  }`}>
+                    {selectedRoom.statut === 'occupee' ? 'Occupée' :
+                     selectedRoom.statut === 'reservee' ? 'Réservée' :
+                     'Libre'}
+                  </span>
+                  {selectedRoom.users && (
+                    <span className="text-sm text-gray-500">
+                      par {selectedRoom.users.username}
+                    </span>
+                  )}
+                </div>
+                {selectedRoom.booking && (
+                  <div className="mt-2 text-sm text-gray-600">
+                    <p>Séjour : {formatDateOnly(selectedRoom.booking.checkin_date)} → {formatDateOnly(selectedRoom.booking.checkout_date)}</p>
+                    <p>Montant payé : <span className="font-medium text-blue-600">{selectedRoom.booking.amount}$</span></p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -1132,7 +1518,6 @@ export default function RoomsManagementPage() {
                 </div>
               </div>
 
-              {/* Équipements */}
               <div>
                 <label className="block text-sm font-medium mb-2">Équipements</label>
                 <div className="flex flex-wrap gap-2">
@@ -1161,7 +1546,6 @@ export default function RoomsManagementPage() {
                   placeholder="Description de la chambre..." />
               </div>
 
-              {/* Upload images */}
               <div>
                 <label className="block text-sm font-medium mb-2">Photos</label>
                 <div className="flex flex-wrap gap-2 mb-3">

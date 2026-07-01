@@ -374,7 +374,7 @@ export default function AdminBookingsPage() {
           <p className="text-sm text-gray-500">Refusées</p>
         </div>
         <div className="bg-white border rounded-xl p-4">
-          <p className="text-2xl font-semibold text-blue-600">{stats.revenue}€</p>
+          <p className="text-2xl font-semibold text-blue-600">{stats.revenue}$</p>
           <p className="text-sm text-gray-500">Revenus</p>
         </div>
       </div>
@@ -500,7 +500,7 @@ export default function AdminBookingsPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4">
-                      <span className="text-sm font-semibold text-blue-600">{booking.amount}€</span>
+                      <span className="text-sm font-semibold text-blue-600">{booking.amount}$</span>
                     </td>
                     <td className="px-6 py-4">
                       <div className="space-y-1">
@@ -660,7 +660,7 @@ export default function AdminBookingsPage() {
                   <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Montant</h4>
                   <p className="text-lg font-semibold text-blue-600 flex items-center gap-1.5">
                     <DollarSign className="h-4 w-4" />
-                    {selectedBooking.amount}€
+                    {selectedBooking.amount}$
                   </p>
                 </div>
               </div>

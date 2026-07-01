@@ -572,7 +572,7 @@ export default function RoomsManagementPage() {
                   </h3>
                   {detail?.price ? (
                     <span className="text-lg font-bold text-blue-600">
-                      {detail.price}€
+                      {detail.price}$
                       <span className="text-xs font-normal text-gray-400">/nuit</span>
                     </span>
                   ) : (
@@ -873,7 +873,7 @@ export default function RoomsManagementPage() {
                   </div>
                   <div>
                     <label className="text-xs text-gray-500 uppercase font-medium">Prix / nuit</label>
-                    <p className="text-xl font-bold text-blue-600">{detailForm.price || 0}€</p>
+                    <p className="text-xl font-bold text-blue-600">{detailForm.price || 0}$</p>
                   </div>
                   <div className="flex gap-4">
                     <div>
@@ -992,7 +992,7 @@ export default function RoomsManagementPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Prix (€/nuit)</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Prix ($/nuit)</label>
                   <input 
                     type="number" 
                     value={detailForm.price}

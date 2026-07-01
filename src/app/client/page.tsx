@@ -1,4 +1,4 @@
-// app/dashboard/client/page.tsx
+// app/client//page.tsx
 'use client'
 
 import { useState, useEffect } from 'react'
@@ -108,7 +108,7 @@ export default function ClientDashboard() {
             <p className="text-sm text-gray-400 mt-1">{user?.email}</p>
           </div>
           <button
-            onClick={() => router.push('/dashboard/client/rooms')}
+            onClick={() => router.push('/client/chambre')}
             className="flex items-center gap-2 px-4 py-2 bg-black text-white text-sm hover:bg-gray-800 transition-colors"
           >
             <Plus className="h-4 w-4" />
@@ -131,7 +131,7 @@ export default function ClientDashboard() {
             <p className="text-xs text-gray-400 mt-1 uppercase tracking-wide">À venir</p>
           </div>
           <div>
-            <p className="text-3xl font-light text-gray-900">{stats.spent}€</p>
+            <p className="text-3xl font-light text-gray-900">{stats.spent}$</p>
             <p className="text-xs text-gray-400 mt-1 uppercase tracking-wide">Dépensé</p>
           </div>
         </div>
@@ -162,7 +162,7 @@ export default function ClientDashboard() {
                         </p>
                       </div>
                     </div>
-                    <p className="font-medium text-gray-900">{activeBooking.amount}€</p>
+                    <p className="font-medium text-gray-900">{activeBooking.amount}$</p>
                   </div>
                 </div>
               </div>
@@ -173,7 +173,7 @@ export default function ClientDashboard() {
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <p className="text-xs text-gray-400 uppercase tracking-wide">Prochains séjours</p>
-                  <button onClick={() => router.push('/dashboard/client/bookings')} className="text-xs text-gray-400 hover:text-gray-900 flex items-center gap-1">
+                  <button onClick={() => router.push('/client//bookings')} className="text-xs text-gray-400 hover:text-gray-900 flex items-center gap-1">
                     Tout voir <ArrowUpRight className="h-3 w-3" />
                   </button>
                 </div>
@@ -185,7 +185,7 @@ export default function ClientDashboard() {
                         {b.checkin_date && <p className="text-xs text-gray-400 mt-0.5">Check-in {formatDate(b.checkin_date)}</p>}
                       </div>
                       <div className="text-right">
-                        <p className="text-sm font-medium">{b.amount}€</p>
+                        <p className="text-sm font-medium">{b.amount}$</p>
                         <p className="text-xs text-gray-400">{nights(b.checkin_date, b.checkout_date)} nuits</p>
                       </div>
                     </div>
@@ -199,7 +199,7 @@ export default function ClientDashboard() {
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <p className="text-xs text-gray-400 uppercase tracking-wide">Dernières réservations</p>
-                  <button onClick={() => router.push('/dashboard/client/bookings')} className="text-xs text-gray-400 hover:text-gray-900 flex items-center gap-1">
+                  <button onClick={() => router.push('/client//bookings')} className="text-xs text-gray-400 hover:text-gray-900 flex items-center gap-1">
                     Historique <ArrowUpRight className="h-3 w-3" />
                   </button>
                 </div>
@@ -214,7 +214,7 @@ export default function ClientDashboard() {
                         <span className={`text-xs ${b.status === 'confirmed' ? 'text-emerald-600' : 'text-amber-600'}`}>
                           {b.status === 'confirmed' ? 'Confirmée' : 'En attente'}
                         </span>
-                        <p className="text-sm font-medium">{b.amount}€</p>
+                        <p className="text-sm font-medium">{b.amount}$</p>
                       </div>
                     </div>
                   ))}
@@ -229,13 +229,13 @@ export default function ClientDashboard() {
             <div>
               <p className="text-xs text-gray-400 uppercase tracking-wide mb-4">Navigation</p>
               <div className="space-y-1">
-                <button onClick={() => router.push('/dashboard/client/rooms')} className="w-full flex items-center justify-between p-3 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors">
+                <button onClick={() => router.push('/client/chambre')} className="w-full flex items-center justify-between p-3 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors">
                   Chambres <ArrowUpRight className="h-3 w-3 text-gray-300" />
                 </button>
-                <button onClick={() => router.push('/dashboard/client/bookings')} className="w-full flex items-center justify-between p-3 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors">
+                <button onClick={() => router.push('/client//bookings')} className="w-full flex items-center justify-between p-3 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors">
                   Réservations <ArrowUpRight className="h-3 w-3 text-gray-300" />
                 </button>
-                <button onClick={() => router.push('/dashboard/client/profile')} className="w-full flex items-center justify-between p-3 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors">
+                <button onClick={() => router.push('/client//profile')} className="w-full flex items-center justify-between p-3 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors">
                   Profil <ArrowUpRight className="h-3 w-3 text-gray-300" />
                 </button>
               </div>
@@ -255,7 +255,7 @@ export default function ClientDashboard() {
                 </div>
                 <div className="p-3 flex items-center gap-3">
                   <CreditCard className="h-4 w-4 text-gray-300" />
-                  <p className="text-sm text-gray-600">{stats.spent}€ dépensés</p>
+                  <p className="text-sm text-gray-600">{stats.spent}$ dépensés</p>
                 </div>
               </div>
             </div>
