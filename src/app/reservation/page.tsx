@@ -2055,7 +2055,7 @@ export default function ClientRoomsPage() {
 
               {/* Liens */}
               <button
-                onClick={() => router.push('/client//bookings')}
+                onClick={() => router.push('/client/mes-reservations')}
                 className="text-xs text-gray-500 hover:text-gray-900 flex items-center gap-1.5"
               >
                 <Calendar className="h-3.5 w-3.5" />
@@ -2098,7 +2098,7 @@ export default function ClientRoomsPage() {
               </div>
             </div>
             <button
-              onClick={() => router.push('/client//bookings')}
+              onClick={() => router.push('/client/mes-reservations')}
               className="text-xs text-gray-500 hover:text-gray-900 underline"
             >
               Voir mes réservations

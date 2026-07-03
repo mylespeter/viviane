@@ -445,7 +445,7 @@ const fetchRooms = async () => {
                           onClick={() => handleReservation(room.id, room.room_number)}
                           className="px-4 py-2 text-xs font-medium text-white bg-gray-900 rounded hover:bg-gray-800 transition-colors"
                         >
-                          {user ? 'Réserver' : 'Connexion'}
+                          {user ? 'Réserver' : 'Se connecter et réserver'}
                         </button>
                       </div>
                     </div>

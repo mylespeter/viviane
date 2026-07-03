@@ -1099,7 +1099,7 @@ export default function ReservationPage() {
 
             <div className="flex gap-3">
               <button
-                onClick={() => router.push('/client//bookings')}
+                onClick={() => router.push('/client/mes-reservations')}
                 className="flex-1 py-3 text-sm font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50"
                 type="button"
               >

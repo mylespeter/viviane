@@ -232,7 +232,7 @@ export default function ClientDashboard() {
                 <button onClick={() => router.push('/client/chambre')} className="w-full flex items-center justify-between p-3 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors">
                   Chambres <ArrowUpRight className="h-3 w-3 text-gray-300" />
                 </button>
-                <button onClick={() => router.push('/client//bookings')} className="w-full flex items-center justify-between p-3 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors">
+                <button onClick={() => router.push('/client/mes-reservations')} className="w-full flex items-center justify-between p-3 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors">
                   Réservations <ArrowUpRight className="h-3 w-3 text-gray-300" />
                 </button>
                 <button onClick={() => router.push('/client//profile')} className="w-full flex items-center justify-between p-3 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors">
