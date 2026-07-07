@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useState, useEffect } from 'react';
-import { CheckBadgeIcon, DocumentTextIcon, UserGroupIcon } from '@heroicons/react/24/outline';
+import { CheckBadgeIcon, DocumentTextIcon, KeyIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 import { FaCogs } from 'react-icons/fa';
 
 // Définition des menus par rôle pour le système hôtelier
@@ -17,7 +17,7 @@ const menuConfig = {
     { href: '/gestion-chambres', label: 'Chambres', icon: DoorOpen, tooltip: 'Gérer les chambres' },
     { href: '/bookings', label: 'Reservations', icon: UserGroupIcon, tooltip: 'Voir les reservations' },
         { href: '/manager/stats', label: 'Statistiques', icon: ChartArea, tooltip: 'Voir les statistiques' },
-        { href: '/manager/reports', label: 'Rapports', icon: DocumentTextIcon, tooltip: 'Voir les rapports' },
+        { href: '/cle', label: 'Cles numériques', icon: KeyIcon, tooltip: 'Gérer les clés numériques' },
 
   ],
 
